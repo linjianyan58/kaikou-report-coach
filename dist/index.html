@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="把零散的工作信息说成一段清楚的汇报。">
+  <meta name="theme-color" content="#f6f4f0">
+  <title>开口 · 工作汇报陪练</title>
+  <link rel="stylesheet" href="styles.css?v=9">
+  <script defer src="scenarios.js?v=6"></script>
+  <script defer src="ppt-practice.js?v=2"></script>
+  <script defer src="materials.js?v=2"></script>
+  <script defer src="deck-export.js?v=4"></script>
+  <script defer src="ai-client.js?v=8"></script>
+  <script defer src="app.js?v=9"></script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <strong>开口</strong>
+        <span class="brand-caption">工作汇报陪练</span>
+      </div>
+      <div class="masthead-right">
+        <button type="button" id="history-btn" class="plain-button history-btn" aria-haspopup="dialog">
+          练习记录 <span id="history-count" class="history-count">0</span>
+        </button>
+        <button type="button" id="ai-status-btn" class="demo-tag status-button" aria-haspopup="dialog">
+          <i aria-hidden="true"></i>
+          <span id="ai-status-text">本地规则 · 配置模型</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="page-intro">
+      <h1><span id="page-title">30 秒工作汇报</span><span class="title-stop">。</span></h1>
+      <p id="page-description">看几条零散信息，开口说一遍。接住追问，再把汇报重说一次。</p>
+    </section>
+
+    <div class="layout" id="app-layout">
+      <aside class="sidebar">
+        <nav class="practice-modes" aria-label="训练模式">
+          <a class="mode-link" id="mode-quick" href="?" aria-current="page">30 秒汇报</a>
+          <a class="mode-link" id="mode-ppt" href="?mode=ppt">PPT 汇报</a>
+        </nav>
+        <nav id="scenario-nav" aria-label="训练场景">
+          <h2 class="small-heading">选择场景</h2>
+          <div id="scenario-filter" class="scenario-filter" role="tablist" aria-label="场景分类">
+            <button type="button" class="filter-tab" data-category="aipm" aria-pressed="true">AI 产品</button>
+            <button type="button" class="filter-tab" data-category="general" aria-pressed="false">通用职场</button>
+            <button type="button" class="filter-tab" data-category="all" aria-pressed="false">全部</button>
+          </div>
+          <div id="scenarios" class="scenario-list"></div>
+        </nav>
+        <section class="structure" aria-label="表达结构">
+          <h2 id="structure-title">开口时，想这三句</h2>
+          <ol id="structure-tips">
+            <li><span>现状</span>现在怎样？</li>
+            <li><span>影响</span>谁需要知道什么？</li>
+            <li><span>行动</span>接下来要做什么？</li>
+          </ol>
+        </section>
+      </aside>
+
+      <section class="workbench" aria-label="汇报训练">
+        <ol class="steps" id="practice-steps" aria-label="练习进度">
+          <li><span>1</span> 首轮汇报</li>
+          <li><span>2</span> 接住追问</li>
+          <li><span>3</span> 复盘与重说</li>
+        </ol>
+
+        <div class="workbench-body">
+          <div id="fallback-banner" class="fallback-banner" role="alert" hidden>
+            <span id="fallback-banner-text"></span>
+            <button type="button" id="fallback-dismiss" class="banner-close" aria-label="关闭提示">知道了</button>
+          </div>
+
+          <details id="material-setup" class="material-setup" hidden>
+            <summary>准备你的汇报材料</summary>
+            <form id="material-brief" class="material-brief">
+              <div class="material-fields">
+                <div class="field">
+                  <label for="brief-topic">汇报主题</label>
+                  <input id="brief-topic" name="topic" type="text" required maxlength="100" placeholder="例如 10 月电商售后复盘">
+                </div>
+                <div class="field">
+                  <label for="brief-audience">听众 <span>选填</span></label>
+                  <input id="brief-audience" name="audience" type="text" maxlength="100" placeholder="例如 电商运营负责人">
+                </div>
+                <div class="field field-wide">
+                  <label for="brief-aim">希望听众知道或决定什么 <span>选填</span></label>
+                  <input id="brief-aim" name="aim" type="text" maxlength="300" placeholder="例如 批准在两条线路试点">
+                </div>
+                <div class="field field-wide">
+                  <label for="brief-points">粗略要点</label>
+                  <textarea id="brief-points" name="points" rows="4" maxlength="8000" required placeholder="每个要点写一行，可填现状、数据、你的判断和待确认事项。"></textarea>
+                </div>
+              </div>
+              <p id="brief-mode-note" class="field-note">填完主题和要点即可在页内直接深化为 3–5 页专业结构稿，含每页主结论、提词、转场提示与待补充项。</p>
+              <div class="material-actions">
+                <button type="submit" id="brief-submit" class="primary-button">深化并生成 PPT</button>
+                <button type="button" id="show-sample" class="plain-button">试练 4 页示例</button>
+                <button type="button" id="brief-copy" class="ghost-button">复制深化需求</button>
+              </div>
+              <textarea id="copy-fallback" class="copy-fallback" rows="4" aria-label="可手动复制的深化需求" readonly hidden></textarea>
+            </form>
+            <details class="own-material">
+              <summary>导入已有的 PPTX 或粘贴逐页大纲</summary>
+              <div class="import-grid">
+                <div class="field">
+                  <label for="material-file">选择文件（.pptx / .txt / .md）</label>
+                  <input id="material-file" type="file" accept=".pptx,.txt,.md">
+                  <p class="field-note">文件仅在本页读取，导入后同样支持逐页编辑与导出。</p>
+                </div>
+                <div class="field">
+                  <label for="material-outline">或粘贴逐页大纲</label>
+                  <textarea id="material-outline" rows="5" placeholder="第 1 页：月度复盘&#10;本月完成了哪些目标&#10;&#10;第 2 页：下一步&#10;需要谁确认什么"></textarea>
+                  <button type="button" id="material-apply" class="plain-button apply-outline-btn">用这份大纲练</button>
+                </div>
+              </div>
+            </details>
+            <p id="material-status" class="field-note material-status" role="status"></p>
+          </details>
+
+          <div id="practice-stage" class="practice-stage">
+            <section id="deck-panel" class="deck-panel" aria-label="练习材料" hidden>
+              <div class="deck-toolbar">
+                <span id="deck-source" class="deck-source"></span>
+                <div class="deck-toolbar-actions">
+                  <a id="deck-download" class="plain-button" href="ppt/after-sales-review.pptx" download>下载 PPTX</a>
+                  <button id="draft-download" type="button" class="plain-button" hidden>下载 PPTX</button>
+                </div>
+              </div>
+              <figure id="deck-viewer" class="deck-viewer" tabindex="0" aria-label="幻灯片预览，可用左右方向键翻页" aria-describedby="deck-count">
+                <img id="deck-image" class="deck-image" width="1600" height="900" alt="" hidden>
+                <div id="deck-text" class="deck-text" hidden>
+                  <span id="deck-slide-badge" class="slide-badge"></span>
+                  <h3 id="deck-page-title"></h3>
+                  <ul id="deck-page-body"></ul>
+                </div>
+                <figcaption class="deck-controls">
+                  <button id="deck-prev" type="button" class="plain-button" aria-label="上一页幻灯片">← 上一页</button>
+                  <span id="deck-count" class="deck-count" aria-live="polite"></span>
+                  <button id="deck-next" type="button" class="plain-button" aria-label="下一页幻灯片">下一页 →</button>
+                </figcaption>
+              </figure>
+
+              <section id="slide-coach" class="slide-coach" hidden>
+                <div class="slide-coach-top">
+                  <span class="small-heading">本页提词与转场</span>
+                  <button type="button" id="toggle-cues" class="ghost-button" aria-expanded="true">隐藏提词</button>
+                </div>
+                <div id="slide-coach-body" class="slide-coach-body">
+                  <p id="slide-conclusion-row" class="coach-row"><strong>主结论</strong><span id="slide-conclusion"></span></p>
+                  <div id="slide-cues-row" class="coach-row">
+                    <strong>简短提词</strong>
+                    <ul id="slide-cues" class="cue-list"></ul>
+                  </div>
+                  <p id="slide-transition-row" class="coach-row"><strong>转场提示</strong><span id="slide-transition"></span></p>
+                  <p id="slide-missing-row" class="coach-row coach-missing" hidden><strong>待补充</strong><span id="slide-missing"></span></p>
+                </div>
+              </section>
+
+              <details id="draft-rationale" class="own-material" hidden>
+                <summary id="rationale-summary">深化说明：为什么这样排 · 还缺什么</summary>
+                <div class="rationale-block">
+                  <h4>为什么这样排</h4>
+                  <p id="deck-rationale-text" class="field-note"></p>
+                </div>
+                <div id="deck-missing-wrap" class="rationale-block" hidden>
+                  <h4>还缺什么信息（建议开讲前核对）</h4>
+                  <ul id="deck-missing-list" class="missing-list"></ul>
+                </div>
+                <p class="field-note">页内文字过长时，PPTX 导出会自动续页。</p>
+              </details>
+
+              <details id="page-editor" class="own-material page-editor" hidden>
+                <summary>编辑本页与页面管理</summary>
+                <div class="slide-manage-bar">
+                  <button type="button" id="slide-add" class="plain-button">+ 新增一页</button>
+                  <button type="button" id="slide-move-prev" class="plain-button">← 前移</button>
+                  <button type="button" id="slide-move-next" class="plain-button">后移 →</button>
+                  <button type="button" id="slide-delete" class="plain-button danger-button">删除本页</button>
+                </div>
+                <form id="edit-page">
+                  <div class="field">
+                    <label for="edit-title">页标题（主结论）</label>
+                    <input id="edit-title" type="text" maxlength="100" required>
+                  </div>
+                  <div class="field">
+                    <label for="edit-lines">页内文字</label>
+                    <textarea id="edit-lines" rows="4" maxlength="8000"></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="edit-cues">简短提词 <span>每行一条，选填</span></label>
+                    <textarea id="edit-cues" rows="2" maxlength="600" placeholder="例如：先说整体结论"></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="edit-transition">转场提示 <span>选填</span></label>
+                    <input id="edit-transition" type="text" maxlength="200" placeholder="讲完本页后如何引出下一页">
+                  </div>
+                  <button type="submit" class="plain-button">保存本页</button>
+                </form>
+              </details>
+              <p id="deck-status" class="field-note material-status" role="status"></p>
+            </section>
+
+            <div id="speak-column" class="speak-column">
+              <section id="brief">
+                <div class="section-top">
+                  <div>
+                    <div class="role"><span class="icon-person" aria-hidden="true"></span><span id="role"></span></div>
+                    <h2 id="scene-title" tabindex="-1"></h2>
+                  </div>
+                  <button type="button" id="toggle-notes" class="plain-button" aria-controls="scene-notes" aria-expanded="true">收起笔记</button>
+                </div>
+                <p id="scene-intro" class="scene-intro"></p>
+                <div id="scene-context" class="scene-context" hidden>
+                  <div class="context-meta">
+                    <span class="context-chip"><strong>你的角色</strong><span id="context-who"></span></span>
+                    <span class="context-chip"><strong>场合</strong><span id="context-where"></span></span>
+                  </div>
+                  <p id="context-bg" class="context-bg"></p>
+                  <p class="context-focus"><strong>对方最关心</strong><span id="context-focus-text"></span></p>
+                </div>
+                <ul id="scene-notes" class="notes"></ul>
+              </section>
+
+              <section id="question" class="inset question" hidden>
+                <div class="inset-head">
+                  <span id="question-label" class="small-heading">对方的追问</span>
+                  <span id="question-source" class="source-pill" hidden></span>
+                </div>
+                <h2 id="question-text" tabindex="-1"></h2>
+                <details id="opening-recap" class="recap-details">
+                  <summary>回看我的首轮汇报</summary>
+                  <blockquote id="opening-recap-text"></blockquote>
+                </details>
+                <details id="question-history" class="recap-details" hidden>
+                  <summary>回看第一轮追问与回答</summary>
+                  <p id="previous-question"></p>
+                  <blockquote id="previous-answer"></blockquote>
+                </details>
+              </section>
+
+              <section id="review" class="inset review" hidden>
+                <div class="inset-head">
+                  <span class="small-heading">教练点评</span>
+                  <span id="review-source" class="source-pill" hidden></span>
+                </div>
+                <h2 id="review-title" tabindex="-1"></h2>
+                <blockquote id="review-quote"></blockquote>
+                <div id="review-issues-wrap" class="review-section" hidden>
+                  <h3>需要改进的点</h3>
+                  <ul id="review-issues" class="review-issues"></ul>
+                </div>
+                <p id="review-detail"></p>
+                <div id="review-example-box" class="review-example">
+                  <h3>建议这样回复</h3>
+                  <p id="example-text"></p>
+                </div>
+                <div id="review-tips-wrap" class="review-section" hidden>
+                  <h3>相关汇报技巧</h3>
+                  <ul id="review-tips" class="review-tips"></ul>
+                </div>
+              </section>
+
+              <form id="attempt" novalidate>
+                <div class="recorder">
+                  <div class="record-message">
+                    <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    <div>
+                      <p class="record-title" id="record-title">先用自己的话讲一遍</p>
+                      <p class="record-hint" id="record-hint">30 秒是参考时间，想好了就开口。</p>
+                    </div>
+                  </div>
+                  <div class="record-actions">
+                    <span id="timer" class="timer" aria-label="录音时长">00:00</span>
+                    <button class="record-button" id="record" type="button"><span class="record-dot" aria-hidden="true"></span><span id="record-label">开始录音</span></button>
+                  </div>
+                </div>
+                <div class="record-options">
+                  <label id="speech-option" hidden><input id="speech" type="checkbox" checked> 浏览器实时转写（录完自动 AI 纠错补标点）</label>
+                  <p id="record-status" class="field-note" role="status">录音可回听，也可以直接输入。</p>
+                </div>
+                <audio id="playback" controls hidden></audio>
+                <div class="answer-head">
+                  <label for="answer" id="answer-label">你会怎么说？</label>
+                  <div class="answer-tools">
+                    <button type="button" id="undo-polish" class="ghost-button" hidden>撤销纠错</button>
+                    <button type="button" id="polish-btn" class="plain-button polish-btn" hidden>AI 纠错补标点</button>
+                  </div>
+                </div>
+                <textarea id="answer" rows="3" maxlength="800" placeholder="写下你会说的话，或填入你刚才的口述。"></textarea>
+                <p id="error" class="form-error" role="alert" hidden></p>
+                <div class="form-footer">
+                  <span class="starter" id="starter">卡住了？先说「我先说一下当前进度。」</span>
+                  <button id="submit" type="submit" class="primary-button">提交汇报</button>
+                </div>
+              </form>
+
+              <section id="result" hidden>
+                <div class="result-heading">
+                  <div class="inset-head">
+                    <h2 id="result-title" tabindex="-1">看看两次说法</h2>
+                    <span id="result-source" class="source-pill" hidden></span>
+                  </div>
+                  <p id="result-summary"></p>
+                </div>
+                <ul id="result-checks" class="result-checks" aria-label="练习要点"></ul>
+                <div class="compare">
+                  <div><h3>首次汇报</h3><p id="before"></p></div>
+                  <div><h3>这次重说</h3><p id="after"></p></div>
+                </div>
+                <div id="result-standard-box" class="result-standard">
+                  <div class="result-standard-head">
+                    <h3>高分标准示范（参考这版再说一遍）</h3>
+                    <button type="button" id="shadow-repeat" class="plain-button polish-btn">照着这版再练一遍</button>
+                  </div>
+                  <p id="result-standard-text"></p>
+                </div>
+                <p id="save-notice" class="field-note save-notice" role="status"></p>
+                <div class="form-footer result-footer">
+                  <button id="repeat" type="button" class="plain-button">再重说一次</button>
+                  <button id="next" type="button" class="primary-button">练下一题</button>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer id="footnote" class="footnote">练习进度与历史记录自动保存在本机浏览器，刷新页面不会丢失。</footer>
+  </main>
+
+  <dialog id="history-dialog" class="settings-dialog history-dialog" aria-labelledby="history-title">
+    <div class="history-shell">
+      <div class="dialog-head">
+        <h2 id="history-title">我的练习记录</h2>
+        <div class="history-head-actions">
+          <button type="button" id="history-clear-all" class="ghost-button danger-button" hidden>清空全部</button>
+          <button type="button" id="history-close" class="plain-button">关闭</button>
+        </div>
+      </div>
+      <p class="field-note">每次完成练习都会自动保存，刷新页面不丢失；可随时回看前后对比、追问和标准示范。</p>
+      <div id="history-list" class="history-list"></div>
+    </div>
+  </dialog>
+
+  <dialog id="ai-settings-dialog" class="settings-dialog" aria-labelledby="ai-settings-title">
+    <form id="ai-settings-form" method="dialog">
+      <div class="dialog-head">
+        <h2 id="ai-settings-title">连接真实模型（保存至服务器）</h2>
+        <button type="button" id="ai-dialog-close" class="plain-button">关闭</button>
+      </div>
+      <p id="ai-server-hint" class="field-note">配置后会保存到服务器，所有设备共用、不用每次重填；同时驱动 30 秒汇报和 PPT 陪练的深化、追问与 AI 点评。</p>
+      <div class="field">
+        <label for="ai-preset">模型服务商</label>
+        <select id="ai-preset" name="preset">
+          <option value="agnes">Agnes AI（国内站 · 推荐）</option>
+          <option value="agnes_global">Agnes AI（国际站）</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="dashscope">通义千问 (DashScope)</option>
+          <option value="openai">OpenAI</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="ollama">本地 Ollama（无需 Key）</option>
+          <option value="custom">自定义 OpenAI 兼容接口</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ai-base-url">API 地址</label>
+        <input id="ai-base-url" type="text" placeholder="https://api.agnes-ai.cn/v1" required>
+      </div>
+      <div class="field">
+        <label for="ai-model">模型名称 <span>Agnes 支持 agnes-2.5-flash / agnes-2.5-pro / agnes-3.0-flash</span></label>
+        <input id="ai-model" type="text" placeholder="agnes-2.5-flash" required>
+      </div>
+      <div class="field">
+        <label for="ai-api-key">API Key <span>保存到服务器，不重复填写</span></label>
+        <input id="ai-api-key" type="password" autocomplete="off" placeholder="sk-...">
+      </div>
+      <p id="ai-settings-status" class="field-note material-status" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" id="ai-clear-btn" class="plain-button">切回本地规则</button>
+        <button type="button" id="ai-test-btn" class="plain-button">测试连接</button>
+        <button type="submit" id="ai-save-btn" class="primary-button">保存并启用</button>
+      </div>
+      <p class="field-note dialog-tip">提示：也可以通过环境变量启动 <code>python3 server.py</code>（支持 <code>AGNES_API_KEY</code>、<code>DEEPSEEK_API_KEY</code>、<code>DASHSCOPE_API_KEY</code>、<code>OPENAI_API_KEY</code>、<code>GEMINI_API_KEY</code>）。</p>
+    </form>
+  </dialog>
+</body>
+</html>

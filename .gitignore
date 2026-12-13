@@ -1,0 +1,29 @@
+# Secrets & API keys (never commit!)
+.env
+.env.*
+llm_config.json
+*.pem
+*.key
+*.secret
+
+# Databases & local data
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+
+# Dependencies & build/output artifacts
+# Note: dist/ is the frontend source directory in this project and MUST be tracked.
+node_modules/
+build/
+output/
+__pycache__/
+*.py[cod]
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
